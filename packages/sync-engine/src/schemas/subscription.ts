@@ -37,5 +37,7 @@ export const subscriptionSchema: EntitySchema = {
     'customer',
     'latest_invoice',
     'plan',
+    'application',
+    'on_behalf_of'
   ],
 } as const

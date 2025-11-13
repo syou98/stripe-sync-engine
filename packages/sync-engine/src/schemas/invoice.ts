@@ -66,5 +66,6 @@ export const invoiceSchema: EntitySchema = {
     'default_source',
     'on_behalf_of',
     'charge',
+    'application'
   ],
 } as const

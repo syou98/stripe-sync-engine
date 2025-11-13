@@ -1,0 +1,36 @@
+import type { EntitySchema } from './types'
+
+export const payoutSchema: EntitySchema = {
+  properties: [
+    'id',
+    'object',
+    'date',
+    'type',
+    'amount',
+    'method',
+    'status',
+    'created',
+    'updated',
+    'currency',
+    'livemode',
+    'metadata',
+    'automatic',
+    'recipient',
+    'description',
+    'destination',
+    'source_type',
+    'arrival_date',
+    'bank_account',
+    'failure_code',
+    'transfer_group',
+    'amount_reversed',
+    'failure_message',
+    'source_transaction',
+    'balance_transaction',
+    'statement_descriptor',
+    'statement_description',
+    'failure_balance_transaction',
+    'application_fee',
+    'application_fee_amount'
+  ],
+} as const

@@ -15,5 +15,6 @@ export const setupIntentsSchema: EntitySchema = {
     'mandate',
     'single_use_mandate',
     'on_behalf_of',
+    'application'
   ],
 } as const

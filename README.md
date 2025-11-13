@@ -46,7 +46,12 @@ To deploy the sync-engine to a Supabase Edge Function, follow this [guide](./doc
 
 ## Webhook Support
 
-- [ ] `balance.available`
+- [x] `account.external_account.created` 🟢
+- [x] `account.external_account.deleted` 🟢
+- [x] `account.external_account.updated` 🟢
+- [x] `account.updated` 🟢
+- [x] `balance.available` 🟢
+- [x] `capability.updated` 🟢
 - [x] `charge.captured` 🟢
 - [x] `charge.expired` 🟢
 - [x] `charge.failed` 🟢
@@ -113,6 +118,11 @@ To deploy the sync-engine to a Supabase Edge Function, follow this [guide](./doc
 - [x] `payment_method.automatically_updated` 🟢
 - [x] `payment_method.detached` 🟢
 - [x] `payment_method.updated` 🟢
+- [x] `payout.canceled` 🟢
+- [x] `payout.created` 🟢
+- [x] `payout.failed` 🟢
+- [x] `payout.paid` 🟢
+- [x] `payout.updated` 🟢
 - [x] `plan.created` 🟢
 - [x] `plan.deleted` 🟢
 - [x] `plan.updated` 🟢

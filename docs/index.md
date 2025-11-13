@@ -18,7 +18,12 @@ This project synchronizes your Stripe account to a PostgreSQL database. It can b
 
 ## Webhook Support
 
-- [ ] `balance.available`
+- [x] `account.external_account.created` 🟢
+- [x] `account.external_account.deleted` 🟢
+- [x] `account.external_account.updated` 🟢
+- [x] `account.updated` 🟢
+- [x] `balance.available` 🟢
+- [x] `capability.updated` 🟢
 - [x] `charge.captured` 🟢
 - [x] `charge.expired` 🟢
 - [x] `charge.failed` 🟢
@@ -85,6 +90,11 @@ This project synchronizes your Stripe account to a PostgreSQL database. It can b
 - [x] `payment_method.automatically_updated` 🟢
 - [x] `payment_method.detached` 🟢
 - [x] `payment_method.updated` 🟢
+- [x] `payout.canceled` 🟢
+- [x] `payout.created` 🟢
+- [x] `payout.failed` 🟢
+- [x] `payout.paid` 🟢
+- [x] `payout.updated` 🟢
 - [x] `plan.created` 🟢
 - [x] `plan.deleted` 🟢
 - [x] `plan.updated` 🟢

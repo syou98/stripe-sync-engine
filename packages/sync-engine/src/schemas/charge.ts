@@ -39,5 +39,8 @@ export const chargeSchema: EntitySchema = {
     'balance_transaction',
     'statement_descriptor',
     'payment_method_details',
+    'application_fee_amount',
+    'transfer',
+    'transfer_data'
   ],
 } as const

@@ -33,6 +33,8 @@ import { refundSchema } from './schemas/refund'
 import { activeEntitlementSchema } from './schemas/active_entitlement'
 import { featureSchema } from './schemas/feature'
 import type { PoolConfig } from 'pg'
+import {accountSchema} from "./schemas/account";
+import {payoutSchema} from "./schemas/payout";
 
 function getUniqueIds<T>(entries: T[], key: string): string[] {
   const set = new Set(
@@ -101,6 +103,28 @@ export class StripeSync {
 
   async processEvent(event: Stripe.Event) {
     switch (event.type) {
+      case 'account.external_account.created':
+      case 'account.external_account.deleted':
+      case 'account.external_account.updated':
+      case 'account.updated': {
+        const { entity: account, refetched } = await this.fetchOrUseWebhookData(
+          event.data.object as Stripe.Account,
+          (id) => this.stripe.accounts.retrieve(id)
+        )
+
+        this.config.logger?.info(
+          `Received webhook ${event.id}: ${event.type} for acount ${account.id}`
+        )
+
+        await this.upsertAccounts(
+          [account],
+          false,
+          this.getSyncTimestamp(event, refetched)
+        )
+        break
+      }
+      // case 'balance.available':
+      // case 'capability.updated':
       case 'charge.captured':
       case 'charge.expired':
       case 'charge.failed':
@@ -244,6 +268,27 @@ export class StripeSync {
         )
 
         await this.upsertInvoices([invoice], false, this.getSyncTimestamp(event, refetched))
+        break
+      }
+      case 'payout.canceled':
+      case 'payout.created':
+      case 'payout.failed':
+      case 'payout.updated':
+      case 'payout.paid': {
+        const { entity: payout, refetched } = await this.fetchOrUseWebhookData(
+          event.data.object as Stripe.Payout,
+          (id) => this.stripe.payouts.retrieve(id)
+        )
+
+        this.config.logger?.info(
+          `Received webhook ${event.id}: ${event.type} for payout ${payout.id}`
+        )
+
+        await this.upsertPayouts(
+          [payout],
+          false,
+          this.getSyncTimestamp(event, refetched)
+        )
         break
       }
       case 'product.created':
@@ -631,6 +676,10 @@ export class StripeSync {
       return this.stripe.checkout.sessions
         .retrieve(stripeId)
         .then((it) => this.upsertCheckoutSessions([it]))
+    } else if (stripeId.startsWith('acct_')) {
+      return this.stripe.accounts.retrieve(stripeId).then((it) => this.upsertAccounts([it]))
+    } else if (stripeId.startsWith('po_')) {
+      return this.stripe.payouts.retrieve(stripeId).then((it) => this.upsertPayouts([it]))
     }
   }
 
@@ -652,7 +701,9 @@ export class StripeSync {
       taxIds,
       creditNotes,
       earlyFraudWarnings,
-      refunds
+      refunds,
+      accounts,
+      payouts
 
     switch (object) {
       case 'all':
@@ -673,6 +724,8 @@ export class StripeSync {
         earlyFraudWarnings = await this.syncEarlyFraudWarnings(params)
         refunds = await this.syncRefunds(params)
         checkoutSessions = await this.syncCheckoutSessions(params)
+        payouts = await this.syncPayouts(params)
+        accounts = await this.syncAccounts(params)
         break
       case 'customer':
         customers = await this.syncCustomers(params)
@@ -724,6 +777,12 @@ export class StripeSync {
       case 'checkout_sessions':
         checkoutSessions = await this.syncCheckoutSessions(params)
         break
+      case 'payout':
+        payouts = await this.syncPayouts(params)
+        break
+      case 'account':
+        payouts = await this.syncAccounts(params)
+        break
       default:
         break
     }
@@ -746,6 +805,8 @@ export class StripeSync {
       creditNotes,
       earlyFraudWarnings,
       refunds,
+      accounts,
+      payouts
     }
   }
 
@@ -999,6 +1060,30 @@ export class StripeSync {
     return this.fetchAndUpsert(
       () => this.stripe.checkout.sessions.list(params),
       (items) => this.upsertCheckoutSessions(items, syncParams?.backfillRelatedEntities)
+    )
+  }
+
+  async syncPayouts(syncParams?: SyncBackfillParams): Promise<Sync> {
+    this.config.logger?.info('Syncing payouts')
+
+    const params: Stripe.PayoutListParams = { limit: 100 }
+    if (syncParams?.created) params.created = syncParams?.created
+
+    return this.fetchAndUpsert(
+      () => this.stripe.payouts.list(params),
+      (payouts) => this.upsertPayouts(payouts)
+    )
+  }
+
+  async syncAccounts(syncParams?: SyncBackfillParams): Promise<Sync> {
+    this.config.logger?.info('Syncing accounts')
+
+    const params: Stripe.AccountListParams = { limit: 100 }
+    if (syncParams?.created) params.created = syncParams?.created
+
+    return this.fetchAndUpsert(
+      () => this.stripe.payouts.list(params),
+      (accounts) => this.upsertAccounts(accounts)
     )
   }
 
@@ -1440,6 +1525,36 @@ export class StripeSync {
       syncTimestamp
     )
   }
+
+  async upsertAccounts(
+    accounts: Stripe.Account[],
+    backfillRelatedEntities: boolean = false,
+    syncTimestamp?: string
+  ): Promise<Stripe.Account[]> {
+
+    return this.postgresClient.upsertManyWithTimestampProtection(
+      accounts,
+      'accounts',
+      accountSchema,
+      syncTimestamp
+    )
+  }
+
+
+  async upsertPayouts(
+    payouts: Stripe.Payout[],
+    backfillRelatedEntities: boolean = false,
+    syncTimestamp?: string
+  ): Promise<Stripe.Payout[]> {
+
+    return this.postgresClient.upsertManyWithTimestampProtection(
+      payouts,
+      'payouts',
+      payoutSchema,
+      syncTimestamp
+    )
+  }
+
 
   async fillCheckoutSessionsLineItems(checkoutSessionIds: string[], syncTimestamp?: string) {
     for (const checkoutSessionId of checkoutSessionIds) {

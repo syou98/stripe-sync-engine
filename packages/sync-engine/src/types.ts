@@ -85,6 +85,11 @@ export type SyncObject =
   | 'early_fraud_warning'
   | 'refund'
   | 'checkout_sessions'
+  | 'account'
+  | 'payout'
+  | 'balance'
+  | 'capability'
+
 export interface Sync {
   synced: number
 }
